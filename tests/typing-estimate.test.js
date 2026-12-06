@@ -41,14 +41,19 @@ test("speed is measured per keystroke, so word length does not bias it", () => {
   assert.equal(effectiveIntervalMs(short), effectiveIntervalMs(long));
 });
 
-test("a long pause before the first key is capped, not allowed to dominate", () => {
+test("time before the first key does not count", () => {
+  // Looking at the scene and talking to the characters is part of playing.
+  // Counting it held a child who lingers at the easiest words forever.
   const base = { keyCount: 5, typingMs: 2000 };
-  const wandered = effectiveIntervalMs({ ...base, firstKeypressMs: 120000 });
-  const capped = effectiveIntervalMs({ ...base, firstKeypressMs: ESTIMATE_SETTINGS.firstKeypressCapMs });
-  assert.equal(wandered, capped, "two minutes away should count the same as the cap");
-  // And even at the cap it stays a nudge rather than the signal.
-  const undelayed = effectiveIntervalMs({ ...base, firstKeypressMs: 0 });
-  assert.ok(capped - undelayed < ESTIMATE_SETTINGS.fastIntervalMs / 2);
+  const lingered = effectiveIntervalMs({ ...base, firstKeypressMs: 120000 });
+  const immediate = effectiveIntervalMs({ ...base, firstKeypressMs: 0 });
+  assert.equal(lingered, immediate);
+});
+
+test("fast typing after a long look still raises the target", () => {
+  const start = createTypingEstimate();
+  const afterLooking = { ...fast, firstKeypressMs: 8000 };
+  assert.ok(recordSample(start, afterLooking).target > start.target);
 });
 
 test("corrections count as slowness rather than being discarded", () => {

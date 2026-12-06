@@ -113,10 +113,10 @@ function render() {
     engine.setActions(actions.filter((action) => !action.isCompleted));
   }
 
-  // Rendering is what re-rolls the prompts, so it is what starts the clock.
+  // Rendering is what re-rolls the prompts, so it is what opens the window.
   // Everything before her first keystroke -- reading the screen, deciding
   // where to go, looking at the scenery -- lands in the first-keypress delay,
-  // which the estimate caps and weights low.
+  // which is logged but does not affect difficulty.
   recorder = promptsShown(recorder, { at: now() });
 }
 

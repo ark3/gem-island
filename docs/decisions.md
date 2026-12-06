@@ -230,7 +230,9 @@ since whichever prompt gets typed was drawn from the same place.
 **Measurement is invisible and lives in `src/typing-estimate.js`.** The signal
 is the average interval between keystrokes; the delay before the first
 keystroke counts for a little, capped, because it also contains reading the
-screen, deciding where to go and looking at the scenery. Corrections are
+screen, deciding where to go and looking at the scenery. *(Reversed
+2026-12-06: the delay no longer counts at all. See the correction at the end
+of this entry.)* Corrections are
 included rather than filtered out — fumbling is exactly what should pull
 difficulty down. The target rises faster than it falls, so one distracted word
 does not undo a good run. Nothing is displayed: no timer, no score, no
@@ -331,3 +333,36 @@ read the reasons before proposing any of them again.
   higher target yields slower typing and so fewer "fast" readings. It settles
   in a band (1.55–2.39 over 200 prompts) rather than climbing to the ceiling.
   Re-run the simulation after changing any weight or threshold.
+
+### Correction, 2026-12-06: time before the first keystroke no longer counts
+
+**What happened.** She was frustrated that the words never got harder. Watched
+playing, she looks at the scene, talks to the characters, works out how to
+type the word, types it as fast as she can, enjoys it turning green, then
+presses Enter. The pause before Enter was never counted. The lead-in was: at
+weight 0.08 with a 3000ms cap, any lead-in of 3s or more added a flat 240ms
+per key, 40% of the 600ms `fastIntervalMs` margin, before she touched a key.
+To rise she then had to type under ~360ms/key, which is fast for her age, so
+she sat in the hold band at the bottom.
+
+**Why the simulation missed it.** `simulate-session.mjs` assumes a lead-in of
+0.4–1.2s, a glance. Re-run with 3–6s and the same player, the target after
+60 prompts is 1.25 instead of 2.32. With the lead-in ignored it is 2.69.
+
+**The change.** `effectiveIntervalMs` is now the mean interval from first
+keystroke to last, nothing else. `firstKeypressWeight` and
+`firstKeypressCapMs` are removed. The recorder still measures the lead-in,
+and the console line still prints it, because it is useful for reading a
+session.
+
+**Why it should not come back.** Looking at the scene is how she enjoys the
+game. Counting it is a hidden timer on the part of play the design most wants
+to protect, and it contradicts "no timer" above. Time spent working out a
+word is a weak difficulty signal at best, and it cannot be separated from
+looking around. If difficulty needs a second signal, take it from the typing
+itself: corrections already count, and pauses mid-word still do.
+
+After the change, `node scripts/simulate-session.mjs` settles near 2.20
+(1.76–2.70 over 200 prompts) instead of drifting to a bound, so the rise/fall
+check above still holds. Settled nonsense share drops from 86% to 59%, which
+bears on the open question of the nonsense mix.

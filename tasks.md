@@ -64,7 +64,8 @@ itself the challenge. That crossing is recorded in
       of prompts near a target. The whole visible set sits at one difficulty,
       so choosing among them is about where to go, never how hard to work.
 - [x] `src/typing-estimate.js` — the adaptation. Average inter-key interval is
-      the signal; the capped delay before the first keystroke counts a little.
+      the signal; the delay before the first keystroke does not count (it
+      used to count a little — see D6's 2026-12-06 correction).
       Rises faster than it falls. Nothing persists between sessions, so it
       starts easy and climbs quickly.
 - [x] `scripts/analyze-difficulty.mjs` — prints distributions and sample
