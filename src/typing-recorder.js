@@ -13,7 +13,8 @@
  * The window opens when a set of prompts is rendered, because rendering is
  * what re-rolls them. Everything before the first keystroke -- reading the
  * screen, deciding where to go, looking at the scenery -- lands in
- * `firstKeypressMs`, which is why the estimate caps it and weights it low.
+ * `firstKeypressMs`, which is reported for the console log only: the estimate
+ * ignores it, because looking at the scene is part of playing.
  *
  * Timestamps should come from a monotonic clock (`performance.now()`), not
  * `Date.now()`, so a system clock adjustment mid-word cannot produce a

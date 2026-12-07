@@ -5,9 +5,12 @@
  * The signal is the average interval between keystrokes, which is comparable
  * across words of different lengths in a way that total typing time is not --
  * a long word always takes longer, and feeding raw duration back would push
- * difficulty down every time it went up. The delay before the first keystroke
- * counts for a little, capped, because it includes reading the screen,
- * choosing where to go, and looking at the scenery.
+ * difficulty down every time it went up.
+ *
+ * The delay before the first keystroke does not count. Looking at the
+ * scenery, choosing where to go and talking to the characters are part of
+ * playing, and counting them would be a hidden timer on the parts she enjoys
+ * (docs/decisions.md, D6, 2026-12-06 correction).
  *
  * Nothing here is ever shown to the player. There is no score, no timer and
  * no readout; the only observable effect is which words appear next.
@@ -31,12 +34,6 @@ export const ESTIMATE_SETTINGS = Object.freeze({
   // good ones, while genuine capability is met quickly.
   riseStep: 0.15,
   fallStep: 0.08,
-
-  // The delay before the first keystroke is unbounded in principle -- she may
-  // simply have wandered off -- so cap it before letting it count, and let it
-  // count only a little.
-  firstKeypressCapMs: 3000,
-  firstKeypressWeight: 0.08,
 });
 
 export function createTypingEstimate(settings = ESTIMATE_SETTINGS) {
@@ -60,16 +57,15 @@ export function isUsableSample(sample) {
 
 /**
  * The comparable speed number for one prompt: mean interval between
- * keystrokes, nudged by the capped delay before the first one.
+ * keystrokes, from the first to the last. Time before the first keystroke is
+ * not typing and is left out.
  *
  * Corrections are included rather than excluded -- backspacing and retyping
  * makes this slower, and fumbling is exactly the thing that should pull
  * difficulty down.
  */
-export function effectiveIntervalMs(sample, settings = ESTIMATE_SETTINGS) {
-  const interval = sample.typingMs / (sample.keyCount - 1);
-  const delay = Math.min(sample.firstKeypressMs ?? 0, settings.firstKeypressCapMs);
-  return interval + settings.firstKeypressWeight * delay;
+export function effectiveIntervalMs(sample) {
+  return sample.typingMs / (sample.keyCount - 1);
 }
 
 function clamp(value, low, high) {
@@ -80,7 +76,7 @@ function clamp(value, low, high) {
 export function recordSample(estimate, sample, settings = ESTIMATE_SETTINGS) {
   if (!isUsableSample(sample)) return estimate;
 
-  const interval = effectiveIntervalMs(sample, settings);
+  const interval = effectiveIntervalMs(sample);
   let target = estimate.target;
   if (interval < settings.fastIntervalMs) target += settings.riseStep;
   else if (interval > settings.slowIntervalMs) target -= settings.fallStep;
